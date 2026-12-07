@@ -1,6 +1,6 @@
 services:
   actual_server:
-    image: docker.io/actualbudget/actual-server:26.3.0-alpine
+    image: docker.io/actualbudget/actual-server:26.12.0-alpine
     ports:
       # Actual is available on port ACTUAL_SERVER_PORT (default 6318) of the device you run the server on.
       - '${ACTUAL_SERVER_PORT:-6318}:5006'

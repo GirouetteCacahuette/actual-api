@@ -6,16 +6,17 @@
 #                                 en général http://<nom du conteneur actual>:5006
 #   ACTUAL_PASSWORD, ACTUAL_SYNC_ID, ACTUAL_BUDGET_ENCRYPTION_KEY
 #   TRAEFIK_NETWORK               nom du network externe partagé (défaut : traefik)
-#   ACTUAL_API_PORT               port publié sur l'hôte (défaut : 6319)
+#   ACTUAL_API_HOST               domaine servi par Traefik, ex. actual-api.example.com
+#   ACTUAL_API_PORT               port du conteneur vers lequel Traefik route (défaut : 3000)
 services:
   actual_api:
     build:
       context: .
       dockerfile: Dockerfile
     restart: unless-stopped
-    # Inutile si l'API n'est joignable que via Traefik : la section peut être supprimée.
-    ports:
-      - '${ACTUAL_API_PORT:-6319}:3000'
+    # Pas de port publié : l'API est exposée via Traefik. Décommenter pour un accès direct.
+    # ports:
+    #   - '6319:3000'
     environment:
       - 'ACTUAL_SERVER_URL=${ACTUAL_SERVER_URL:?ACTUAL_SERVER_URL doit pointer vers le serveur Actual, ex. http://actual_server:5006}'
       - 'ACTUAL_PASSWORD=${ACTUAL_PASSWORD}'
@@ -26,14 +27,12 @@ services:
       - api:/app/data
     networks:
       - shared
-    # Exemple d'exposition via Traefik (à adapter : router, domaine, entrypoint, certresolver).
-    # labels:
-    #   - 'traefik.enable=true'
-    #   - 'traefik.docker.network=${TRAEFIK_NETWORK:-traefik}'
-    #   - 'traefik.http.routers.actual-api.rule=Host(`actual-api.example.com`)'
-    #   - 'traefik.http.routers.actual-api.entrypoints=websecure'
-    #   - 'traefik.http.routers.actual-api.tls.certresolver=letsencrypt'
-    #   - 'traefik.http.services.actual-api.loadbalancer.server.port=3000'
+    labels:
+      - 'traefik.enable=true'
+      - 'traefik.docker.network=${TRAEFIK_NETWORK:-traefik}'
+      - 'traefik.http.routers.actual-api.rule=Host(`${ACTUAL_API_HOST:?ACTUAL_API_HOST doit contenir le domaine de l API}`)'
+      - 'traefik.http.routers.actual-api.entrypoints=websecure'
+      - 'traefik.http.services.actual-api.loadbalancer.server.port=${ACTUAL_API_PORT:-3000}'
 volumes:
   api:
 networks:
